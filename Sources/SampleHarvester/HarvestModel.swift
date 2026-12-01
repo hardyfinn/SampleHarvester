@@ -206,6 +206,7 @@ final class HarvestModel: ObservableObject {
     var selectedStack: HitStack? { stacks.first { $0.id == selectedStackID } }
 
     func select(_ s: HitStack, play: Bool) {
+        guard hits.indices.contains(s.lead) else { return }
         selectedStackID = s.id
         selectedHit = s.lead
         timelineFile = hits[s.lead].sourceIndex
@@ -221,7 +222,7 @@ final class HarvestModel: ObservableObject {
     }
 
     func playSelected() {
-        if let h = selectedHit { player.play(hits[h]) } else if let s = visibleStacks.first { select(s, play: true) }
+        if let h = selectedHit, hits.indices.contains(h) { player.play(hits[h]) } else if let s = visibleStacks.first { select(s, play: true) }
     }
 
     func step(_ delta: Int) {
@@ -254,7 +255,7 @@ final class HarvestModel: ObservableObject {
 
     /// Re-files a whole stack into another group.
     func move(_ s: HitStack, to g: HitGroup) {
-        for m in s.members { hits[m].group = g }
+        for m in s.members where hits.indices.contains(m) { hits[m].group = g }
         restack()
         if let ns = stacks.first(where: { $0.members.contains(s.lead) }) { selectedStackID = ns.id }
     }
@@ -304,6 +305,7 @@ final class HarvestModel: ObservableObject {
 
     /// Writes a hit to a temporary file so it can be dragged into Ableton or Finder.
     func dragProvider(_ i: Int) -> NSItemProvider {
+        guard hits.indices.contains(i) else { return NSItemProvider() }
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("SampleHarvester", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let url = dir.appendingPathComponent(fileName(for: i))
@@ -320,7 +322,8 @@ final class HarvestModel: ObservableObject {
     func export(onlyStarred: Bool) {
         var items: [Int] = []
         for s in stacks {
-            if onlyStarred { items += s.members.filter { starred.contains(hits[$0].id) } } else { items.append(s.lead) }
+            let valid = s.members.filter { hits.indices.contains($0) }
+            if onlyStarred { items += valid.filter { starred.contains(hits[$0].id) } } else if let first = valid.first { items.append(first) }
         }
         guard !items.isEmpty else {
             status = onlyStarred ? "Nothing starred yet. Press S on a pad to star it." : "Nothing to export yet."

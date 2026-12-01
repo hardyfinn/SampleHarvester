@@ -317,7 +317,23 @@ struct PadGrid: View {
     }
 }
 
+/// Looks the stack up again by id, so a pad never draws hits that have just
+/// been replaced (by a new Harvest, Clear or removing a file).
 struct PadView: View {
+    let stack: HitStack
+    @EnvironmentObject var model: HarvestModel
+
+    var body: some View {
+        if let s = model.stacks.first(where: { $0.id == stack.id }),
+           !s.members.isEmpty, s.members.allSatisfy({ model.hits.indices.contains($0) }) {
+            PadContent(stack: s)
+        } else {
+            Color.clear.frame(height: 100)
+        }
+    }
+}
+
+struct PadContent: View {
     let stack: HitStack
     @EnvironmentObject var model: HarvestModel
 
@@ -373,6 +389,20 @@ struct PadView: View {
 }
 
 struct StackPopover: View {
+    let stack: HitStack
+    @EnvironmentObject var model: HarvestModel
+
+    var body: some View {
+        if let s = model.stacks.first(where: { $0.id == stack.id }),
+           !s.members.isEmpty, s.members.allSatisfy({ model.hits.indices.contains($0) }) {
+            StackPopoverContent(stack: s)
+        } else {
+            Text("This stack has changed.").padding(12)
+        }
+    }
+}
+
+struct StackPopoverContent: View {
     let stack: HitStack
     @EnvironmentObject var model: HarvestModel
 
