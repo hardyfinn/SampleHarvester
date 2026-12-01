@@ -32,7 +32,7 @@ public struct HarvestSettings: Sendable, Equatable {
     /// Shortest hit kept, in seconds.
     public var minLength: Double = 0.03
     /// Anything quieter than this (dBFS) counts as silence.
-    public var silenceDb: Double = -54
+    public var silenceDb: Double = -45
     /// How long the silence after a hit must last, in seconds.
     public var tail: Double = 0.08
     /// Ignore the first part of every file, in seconds.

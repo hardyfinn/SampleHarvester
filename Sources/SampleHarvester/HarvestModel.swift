@@ -7,6 +7,8 @@ import UniformTypeIdentifiers
 /// Lets the background scan know the Stop button was pressed.
 final class CancelFlag: @unchecked Sendable {
     var cancelled = false
+    /// Set by Clear: the scan's results are thrown away.
+    var discard = false
 }
 
 /// Everything the window shows, and every action it can take.
@@ -45,6 +47,56 @@ final class HarvestModel: ObservableObject {
     func removeSource(at i: Int) {
         guard sources.indices.contains(i) else { return }
         sources.remove(at: i)
+    }
+
+    /// Empties the session: sources, results, stars. Nothing on disk is touched
+    /// except the app's own temporary drag files.
+    func clearAll() {
+        if isBusy { cancelFlag.cancelled = true; cancelFlag.discard = true }
+        isBusy = false
+        progress = 0
+        player.stop()
+        player.clearCache()
+        sources = []
+        analyses = []
+        hits = []
+        stacks = []
+        starred = []
+        preferred = []
+        selectedHit = nil
+        selectedStackID = nil
+        openStackID = nil
+        timelineFile = 0
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("SampleHarvester", isDirectory: true)
+        try? FileManager.default.removeItem(at: tmp)
+        status = "Cleared. Drop folders or files on the window, then press Harvest."
+    }
+
+    /// Removes one scanned file and its hits from the session (the file itself is untouched).
+    func removeAnalysis(at i: Int) {
+        guard analyses.indices.contains(i), !isBusy else { return }
+        let url = analyses[i].url
+        analyses.remove(at: i)
+        for k in analyses.indices {
+            analyses[k].hits = analyses[k].hits.map { var h = $0; h.sourceIndex = k; return h }
+        }
+        sources.removeAll { $0.standardizedFileURL == url.standardizedFileURL }
+        hits = analyses.flatMap { $0.hits }
+        let ids = Set(hits.map { $0.id })
+        starred = starred.intersection(ids)
+        preferred = preferred.intersection(ids)
+        player.stop()
+        selectedHit = nil
+        selectedStackID = nil
+        openStackID = nil
+        if timelineFile >= analyses.count || timelineFile == i {
+            timelineFile = analyses.firstIndex(where: { !$0.hits.isEmpty }) ?? 0
+        } else if timelineFile > i {
+            timelineFile -= 1
+        }
+        restack()
+        status = "Removed \(url.lastPathComponent) · \(hits.count) hits in \(stacks.count) stacks left"
+        if let first = visibleStacks.first { select(first, play: false) }
     }
 
     func chooseSources() {
@@ -102,7 +154,7 @@ final class HarvestModel: ObservableObject {
             }
             let stopped = flag.cancelled
             await MainActor.run {
-                guard let self else { return }
+                guard let self, !flag.discard else { return }
                 self.finish(results, scanned: files.count, failed: failed, stopped: stopped)
             }
         }
@@ -309,6 +361,8 @@ final class HitPlayer {
     init() { engine.attach(node) }
 
     func clearCache() { cache = [:] }
+
+    func stop() { node.stop() }
 
     func play(_ h: Hit) {
         let buf: AVAudioPCMBuffer

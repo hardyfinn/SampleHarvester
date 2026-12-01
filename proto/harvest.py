@@ -3,7 +3,7 @@ import numpy as np, subprocess, json, sys
 def decode(path):
     raw=subprocess.run(["ffmpeg","-loglevel","error","-i",path,"-f","f32le","-ac","2","-ar","44100","-"],capture_output=True).stdout
     x=np.frombuffer(raw,np.float32).reshape(-1,2); return x,44100
-P=dict(maxLen=3.0,minLen=0.03,silenceDb=-54.0,tail=0.08,minPreGap=0.01,peakAbove=18.0)
+P=dict(maxLen=3.0,minLen=0.03,silenceDb=-45.0,tail=0.08,minPreGap=0.01,peakAbove=18.0)
 def find_hits(mono,sr,p=P):
     hop=256; n=len(mono)//hop
     sq=(mono[:n*hop].astype(np.float64)**2).reshape(n,hop).sum(1)

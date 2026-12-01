@@ -16,13 +16,14 @@ A Mac app (Apple Silicon) that listens through your recordings and pulls out **s
 1. **Drop folders or files** on the window, or click the dashed box. Subfolders are included. It reads WAV, AIFF, MP3, M4A, FLAC and CAF.
 2. Adjust the settings if needed, then press **Harvest** (⌘H).
 3. Click pads to hear them, star the keepers, then export.
+4. **Clear all** (top of the left side, or ⇧⌘⌫) empties the session: sources, hits and stars. The **×** next to a file under *Files with hits* removes just that file's hits. Neither touches your files on disk, and nothing is saved between sessions.
 
 ### Settings
 
 | Setting | What it does | Start with |
 |---|---|---|
 | Longest hit | Sounds longer than this are ignored (up to 3 s) | 3.0 s |
-| Silence level | Anything quieter than this counts as silence. Raise it (towards −40) for noisy recordings, lower it (towards −70) for very clean ones | −54 dB |
+| Silence level | Anything quieter than this counts as silence. Raise it (towards −40) for noisy recordings, lower it (towards −60 or −70) for very clean ones | −45 dB |
 | Clean tail | How much silence must follow a sound before it counts as finished. Longer = fewer, cleaner hits | 80 ms |
 | Skip first | Ignores the start of every file, e.g. a count-in or intro | off |
 | Stack similar | Loose = big stacks (fewer pads); Tight = only very close matches stack. Changes instantly, no need to harvest again | Medium |
@@ -47,6 +48,7 @@ A Mac app (Apple Silicon) that listens through your recordings and pulls out **s
 | 0–6 | All / Kick / Snare-Clap / Hat-Metal / Perc / Tonal / Vocal |
 | ⌘O | Add folders or files |
 | ⌘H | Harvest |
+| ⇧⌘⌫ | Clear all |
 
 ### Export
 

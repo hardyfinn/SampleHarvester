@@ -59,7 +59,19 @@ struct Sidebar: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                SectionTitle(text: "Sources")
+                HStack {
+                    SectionTitle(text: "Sources")
+                    Spacer()
+                    if !model.sources.isEmpty || !model.analyses.isEmpty {
+                        Button { model.clearAll() } label: {
+                            Label("Clear all", systemImage: "trash").font(.system(size: 11))
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundColor(Theme.accent)
+                        .keyboardShortcut(.delete, modifiers: [.command, .shift])
+                        .help("Remove all sources, hits and stars from this session (⇧⌘⌫). Your files are not touched.")
+                    }
+                }
                 Button { model.chooseSources() } label: {
                     VStack(spacing: 2) {
                         Text("Drop folders or files here").font(.system(size: 12))
@@ -84,7 +96,7 @@ struct Sidebar: View {
                     .background(RoundedRectangle(cornerRadius: 5).fill(Theme.chip))
                 }
 
-                if model.analyses.count > 1 {
+                if !model.analyses.isEmpty && model.analyses.contains(where: { !$0.hits.isEmpty }) {
                     SectionTitle(text: "Files with hits").padding(.top, 6)
                     ForEach(Array(model.analyses.enumerated()), id: \.offset) { i, a in
                         if !a.hits.isEmpty {
@@ -93,6 +105,11 @@ struct Sidebar: View {
                                     Text(a.url.lastPathComponent).lineLimit(1).truncationMode(.middle)
                                     Spacer()
                                     Text("\(a.hits.count)").foregroundColor(Theme.dim)
+                                    Button { model.removeAnalysis(at: i) } label: {
+                                        Image(systemName: "xmark").foregroundColor(Theme.dim)
+                                    }
+                                    .buttonStyle(.plain)
+                                    .help("Remove this file's hits from the session")
                                 }
                                 .font(.system(size: 11))
                                 .padding(5)
