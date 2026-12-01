@@ -41,6 +41,7 @@ struct ContentView: View {
         .background(Theme.bg)
         .onDrop(of: [.fileURL], isTargeted: nil) { model.handleDrop($0) }
         .onAppear { model.installKeys() }
+        .onDisappear { model.windowClosed() }
     }
 }
 
@@ -311,7 +312,12 @@ struct PadGrid: View {
                 .padding(3)
             }
             .onReceive(model.$selectedStackID) { id in
-                if let id { withAnimation(.easeOut(duration: 0.15)) { proxy.scrollTo(id) } }
+                // Scroll on the next run-loop turn, once the grid has caught up with the new pads.
+                guard let id else { return }
+                DispatchQueue.main.async {
+                    guard model.stacks.contains(where: { $0.id == id }) else { return }
+                    withAnimation(.easeOut(duration: 0.15)) { proxy.scrollTo(id) }
+                }
             }
         }
     }
@@ -338,7 +344,17 @@ struct PadContent: View {
     @EnvironmentObject var model: HarvestModel
 
     var body: some View {
-        let lead = model.hits[stack.lead]
+        // SwiftUI can redraw this pad with an old stack while the hit list is being
+        // replaced (end of Harvest, Clear), so check before reading the hit.
+        if model.hits.indices.contains(stack.lead) {
+            pad(model.hits[stack.lead])
+        } else {
+            Color.clear.frame(height: 100)
+        }
+    }
+
+    @ViewBuilder
+    func pad(_ lead: Hit) -> some View {
         let selected = model.selectedStackID == stack.id
         let showPopover = Binding<Bool>(
             get: { model.openStackID == stack.id },
@@ -414,6 +430,7 @@ struct StackPopoverContent: View {
             ScrollView {
                 VStack(spacing: 4) {
                     ForEach(Array(stack.members.enumerated()), id: \.offset) { rank, i in
+                        if model.hits.indices.contains(i) {
                         let h = model.hits[i]
                         HStack(spacing: 8) {
                             Button { model.toggleStar(i) } label: {
@@ -435,6 +452,7 @@ struct StackPopoverContent: View {
                         .contentShape(Rectangle())
                         .onTapGesture { model.playHit(i) }
                         .onDrag { model.dragProvider(i) }
+                        }
                     }
                 }
             }

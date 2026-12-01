@@ -262,6 +262,14 @@ final class HarvestModel: ObservableObject {
 
     // MARK: Keyboard
 
+    /// Window closing: stop any scan (its results are dropped), stop sound, stop listening for keys.
+    func windowClosed() {
+        cancelFlag.cancelled = true
+        cancelFlag.discard = true
+        player.stop()
+        if let m = keyMonitor { NSEvent.removeMonitor(m); keyMonitor = nil }
+    }
+
     func installKeys() {
         guard keyMonitor == nil else { return }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in
